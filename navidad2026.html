@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>armandev</title>
+<meta name="theme-color" content="#ecece9">
+<meta name="description" content="Deja un regalo con un mensaje bajo mi árbol. Solo se abre en Nochebuena.">
+<meta property="og:title" content="armandev · Árbol de regalos">
+<meta property="og:description" content="Deja un regalo con un mensaje bajo mi árbol. Solo se abre en Nochebuena.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E">
+<meta name="claude:search" content="Árbol de Navidad 3D compartido donde los amigos dejan regalos con mensaje. Solo el dueño del árbol puede leerlos, en Nochebuena. Eliges forma, material, estampado, color y lazo de la caja. Parecido a un calendario de adviento colaborativo.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<style>
+:root{--ink:#1c2a24;--mute:#5b6660;--pine:#1f3a2e;--sheet:#eeeeeb;--chip:#dfdfdc;--bg1:#ecece9;--bg2:#cdcec9}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:"Hanken Grotesk",system-ui,sans-serif;color:var(--ink);background:linear-gradient(var(--bg1),var(--bg2));overflow:hidden;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block}
+header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:max(16px,env(safe-area-inset-top)) 20px 8px;z-index:3;pointer-events:none}
+.logo{font:italic 400 30px "Fraunces",Georgia,serif}
+header button{pointer-events:auto;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ink);background:none;font:600 16px "Hanken Grotesk",sans-serif;color:var(--ink)}
+.panel{position:fixed;left:0;right:0;bottom:0;padding:24px 20px max(20px,env(safe-area-inset-bottom));z-index:2;transition:opacity .2s;background:linear-gradient(transparent,rgba(205,206,201,.9) 25%)}
+body.open .panel{opacity:0;pointer-events:none}
+h1{font:italic 400 clamp(30px,9vw,44px)/1.1 "Fraunces",Georgia,serif;margin-bottom:6px}
+.mute{color:var(--mute);font-size:15px;line-height:1.4}
+hr{border:0;border-top:1px solid rgba(28,42,36,.25);margin:14px 0}
+#count{font-weight:600}
+.row{display:flex;align-items:center;gap:20px;margin-top:16px}
+.primary{flex:1;display:flex;gap:10px;justify-content:center;align-items:center;height:56px;border:0;border-radius:28px;background:var(--pine);color:#fff;font:600 17px "Hanken Grotesk",sans-serif}
+.primary:disabled{opacity:.45}
+.primary svg{width:20px;height:20px}
+.link{background:none;border:0;color:var(--ink);font:600 15px "Hanken Grotesk",sans-serif;text-decoration:underline;text-underline-offset:4px;padding:6px 0;white-space:nowrap}
+.subrow{display:flex;justify-content:center;gap:24px;margin-top:8px;flex-wrap:wrap}
+#tag{position:fixed;z-index:2;transform:translate(-50%,-50%);background:var(--ink);color:#fff;font:600 14px "Hanken Grotesk",sans-serif;padding:8px 14px;border-radius:20px;pointer-events:none;display:none;white-space:nowrap}
+#toast{position:fixed;left:16px;right:16px;top:max(64px,calc(env(safe-area-inset-top) + 52px));z-index:20;background:#3f4743;color:#fff;border-radius:18px;padding:16px 20px;font-size:15px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translateY(-30px);opacity:0;visibility:hidden;transition:transform .35s,opacity .25s,visibility .35s}
+#toast.show{transform:none;opacity:1;visibility:visible}
+#sheet{position:fixed;left:0;right:0;bottom:0;height:58dvh;background:var(--sheet);border-radius:28px 28px 0 0;z-index:5;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+body.open #sheet{transform:none}
+.sh-head{padding:22px 24px 8px;position:relative}
+.sh-head h2{font:400 clamp(26px,7.5vw,32px)/1.1 "Fraunces",Georgia,serif;padding-right:44px}
+.sh-head p{color:var(--mute);margin-top:4px;font-size:15px}
+.x{position:absolute;right:18px;top:22px;width:36px;height:36px;border:0;background:none;font-size:30px;line-height:1;color:var(--ink)}
+.sh-body{flex:1;overflow-y:auto;padding:8px 24px 16px}
+.sh-foot{display:flex;align-items:center;gap:16px;padding:14px 24px max(16px,env(safe-area-inset-bottom));border-top:1px solid rgba(28,42,36,.12)}
+.lbl{color:var(--mute);font-weight:500;margin:18px 0 10px}
+.lbl b{color:var(--ink);font-weight:500;margin-left:8px}
+.grid{display:grid;gap:10px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+.chip{border:0;border-radius:16px;background:var(--chip);color:var(--ink);font:500 15px "Hanken Grotesk",sans-serif;padding:16px 8px;text-align:center}
+.card{text-align:left;padding:14px 16px;font-size:17px}
+.card i{display:block;font:italic 400 17px "Fraunces",Georgia,serif;color:var(--mute);margin-top:4px}
+.chip[aria-pressed=true]{background:#161f1b;color:#fff}
+.chip[aria-pressed=true] i{color:#cfd6d2}
+.sw{display:flex;flex-wrap:wrap;gap:14px}
+.sw button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(0,0,0,.12);padding:0}
+.sw button[aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:3px}
+input,textarea{width:100%;border:1.5px solid rgba(28,42,36,.25);border-radius:16px;background:#f5f5f3;padding:16px;font:400 17px "Hanken Grotesk",sans-serif;color:var(--ink);resize:none}
+textarea{height:130px}
+input:focus,textarea:focus{outline:none;border-color:var(--ink)}
+input[readonly]{font-size:14px;padding:12px}
+.cnt{display:flex;justify-content:space-between;align-items:baseline}
+.copyrow{display:flex;gap:10px;align-items:center;margin:8px 0 14px}
+#reader{position:fixed;inset:0;z-index:15;background:var(--sheet);display:none;flex-direction:column}
+#reader.show{display:flex}
+#reader .sh-head{padding-top:max(22px,env(safe-area-inset-top))}
+.cards{flex:1;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 24px max(32px,env(safe-area-inset-bottom))}
+.msg{flex:0 0 100%;scroll-snap-align:center;background:#f7f7f4;border-radius:24px;padding:26px 24px;overflow-y:auto;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.msg small{color:var(--mute)}
+.msg h3{font:italic 400 28px/1.15 "Fraunces",Georgia,serif;margin:6px 0 16px}
+.msg p{white-space:pre-wrap;font:400 18px/1.55 "Fraunces",Georgia,serif;overflow-wrap:anywhere}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){#sheet,#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header><span class="logo">armandev</span><button id="help" aria-label="Ayuda">?</button></header>
+<div id="tag">Tu regalo</div>
+<div id="toast" role="status"></div>
+
+<!-- Página de un árbol -->
+<section id="info" class="panel hide">
+  <h1 id="title">Cargando…</h1>
+  <p class="mute" id="created"></p>
+  <hr>
+  <p id="count"></p>
+  <p class="mute" id="opens"></p>
+  <div class="row">
+    <button class="primary" id="give" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8C9 8 7 7 7 5.5S9 3 10.5 4.5 12 8 12 8zm0 0c3 0 5-1 5-2.5S15 3 13.5 4.5 12 8 12 8z"/></svg><span id="giveL">Dejar un regalo</span></button>
+    <button class="link" id="mk">Crea el tuyo</button>
+  </div>
+  <div class="subrow">
+    <button class="link" id="share">Compartir árbol</button>
+    <button class="link hide" id="priv">Copiar enlace privado</button>
+    <button class="link hide" id="del">Borrar mi regalo</button>
+  </div>
+</section>
+
+<!-- Crear un árbol -->
+<section id="landing" class="panel hide">
+  <div id="lnew">
+    <h1>Crea tu árbol</h1>
+    <p class="mute">Tus amigos dejan regalos con un mensaje. Nadie los lee hasta Nochebuena, ni siquiera tú.</p>
+    <div class="lbl">Tu nombre</div>
+    <input id="newName" maxlength="30" autocomplete="given-name" autocapitalize="words">
+    <div class="row"><button class="primary" id="mkBtn">Crear árbol</button></div>
+  </div>
+  <div id="ldone" class="hide">
+    <h1>Tu árbol está listo</h1>
+    <p class="mute">Comparte este enlace para que te dejen regalos:</p>
+    <div class="copyrow"><input id="lPub" readonly><button class="link" id="cPub">Copiar</button></div>
+    <p class="mute"><b>Guarda este enlace privado.</b> Es la única forma de leer tus mensajes en Nochebuena:</p>
+    <div class="copyrow"><input id="lPriv" readonly><button class="link" id="cPriv">Copiar</button></div>
+    <div class="row"><button class="primary" id="goTree">Ir a mi árbol</button></div>
+  </div>
+</section>
+
+<section id="sheet" aria-label="Dejar un regalo">
+  <div class="sh-head">
+    <h2 id="shTitle"></h2><p id="shSub">Elige la caja</p>
+    <button class="x" id="close" aria-label="Cerrar">&times;</button>
+  </div>
+  <div class="sh-body">
+    <div id="step1">
+      <div class="lbl">Forma</div><div class="grid g4" id="oShape"></div>
+      <div class="lbl">Material</div><div class="grid g2" id="oMat"></div>
+      <div class="lbl">Estampado</div><div class="grid g2" id="oPat"></div>
+      <div class="lbl">Color<b id="nColor"></b></div><div class="sw" id="oColor"></div>
+      <div class="lbl">Lazo<b id="nBow"></b></div><div class="sw" id="oBow"></div>
+    </div>
+    <div id="step2" class="hide">
+      <div class="lbl">Tu nombre</div>
+      <input id="fName" maxlength="40" autocomplete="given-name" autocapitalize="words">
+      <div class="lbl cnt"><span>Tu mensaje</span><span id="cnt">0/400</span></div>
+      <textarea id="fMsg" maxlength="400"></textarea>
+      <p class="mute" id="hint" style="margin-top:8px"></p>
+    </div>
+  </div>
+  <div class="sh-foot">
+    <button class="primary" id="next">Siguiente: tu mensaje</button>
+    <button class="link hide" id="back">Cambiar la caja</button>
+    <button class="primary hide" id="send">Dejar bajo el árbol</button>
+  </div>
+</section>
+
+<section id="reader" aria-label="Tus regalos">
+  <div class="sh-head"><h2>Tus regalos</h2><p>Desliza para leer cada mensaje</p>
+    <button class="x" id="rclose" aria-label="Cerrar">&times;</button></div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+/* ================= CONFIGURACIÓN ================= */
+const SB_URL='https://ormlzfacjbaqftrbyrbr.supabase.co';
+const SB_KEY='sb_publishable_azIZtKU60HBxm1DTCRBe2A_yjiFWsI7';
+const OPEN_AT='2026-12-24T20:00:00-04:00';        // cuándo se abren los regalos (hora de Bolivia)
+/* ================================================= */
+
+const OK_DB=!SB_URL.includes('TU-PROYECTO');
+const $=s=>document.querySelector(s);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const LSget=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const LSdel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+
+async function rpc(fn,args){
+  if(!OK_DB)throw new Error('Falta conectar la base de datos (Supabase).');
+  const h={apikey:SB_KEY,'Content-Type':'application/json'};
+  if(SB_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SB_KEY;
+  const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:h,body:JSON.stringify(args)});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error((j&&j.message)||'No se pudo conectar. Intenta de nuevo.');
+  return j;
+}
+
+const COLORS=[['Rojo','#b21e2b'],['Ladrillo','#a03323'],['Terracota','#b5623c'],['Rosa','#c98b93'],['Mostaza','#c49a3a'],['Salvia','#8fa08a'],['Esmeralda','#2f805b'],['Pino','#2c4e40'],['Petróleo','#3a8a96'],['Cielo','#a0c8e0'],['Marino','#22314f'],['Lavanda','#a79bd0'],['Ciruela','#553a6e'],['Vino','#4d2a3d'],['Crema','#f1eadb'],['Carbón','#26231f']];
+const BOWS=[['Dorado','#b99a5c'],['Plata','#c4c8c8'],['Crema','#f3eee3'],['Rosa','#d49aa3'],['Rojo','#a03023'],['Pino','#2c4e40'],['Carbón','#26231f']];
+const SHAPES=[['cubo','Cubo'],['alta','Alta'],['plana','Plana'],['sombrerera','Sombrerera']];
+const MATS=[['mate','Mate','aterciopelado'],['brillante','Brillante','couché'],['metal','Metalizado','espejo'],['holo','Holográfico','tornasol']];
+const PATS=[['liso','Liso','sin estampado'],['lunares','Lunares','clásico'],['rayas','Rayas','caramelo'],['escoces','Escocés','tartán'],['copos','Copos','nieve']];
+
+/* ================= ESCENA ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
+const camera=new THREE.PerspectiveCamera(35,1,0.1,100);
+const TARGET=new THREE.Vector3(0,2.4,0);
+camera.position.set(0,6,18);
+const controls=new OrbitControls(camera,renderer.domElement);
+Object.assign(controls,{target:TARGET,enablePan:false,enableZoom:false,enableDamping:true,autoRotate:true,autoRotateSpeed:.7,minPolarAngle:1.15,maxPolarAngle:1.6});
+scene.add(new THREE.HemisphereLight(0xffffff,0xbfc8c0,.5));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(4,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:25});
+scene.add(sun);
+
+function fit(){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h);camera.aspect=w/h;
+  const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const dist=Math.max(4.7/(t*camera.aspect),3.6/t);
+  const off=camera.position.clone().sub(TARGET);
+  if(off.lengthSq()<1)off.set(0,.3,1);
+  camera.position.copy(TARGET).add(off.setLength(dist));
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(fit).observe(stage);
+// el árbol ocupa el espacio que deja el panel inferior
+function layout(){
+  const p=$('#info').classList.contains('hide')?$('#landing'):$('#info');
+  stage.style.bottom=document.body.classList.contains('open')?'58dvh':Math.max(0,p.offsetHeight-36)+'px';
+}
+addEventListener('resize',layout);
+
+/* ================= ÁRBOL ================= */
+const std=(c,r=.5,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const tree=new THREE.Group();scene.add(tree);
+const disc=new THREE.Mesh(new THREE.CylinderGeometry(4.4,4.4,.3,64),std(0xe6e9e0,.9));
+disc.position.y=-.15;disc.receiveShadow=true;tree.add(disc);
+const TIERS=8,tierR=i=>2.25-i*.25,tierY=i=>.3+i*.55;
+const green=std(0x3f8668,.35);
+const prof=rb=>[[0,0],[rb*.9,0],[rb,.08],[rb,.16],[rb*.7,.5],[rb*.62,.52],[rb*.55,.46],[0,.46]].map(p=>new THREE.Vector2(...p));
+for(let i=0;i<TIERS;i++){
+  const rb=tierR(i);
+  const m=new THREE.Mesh(new THREE.LatheGeometry(prof(rb),56),green);
+  m.position.y=tierY(i);m.castShadow=m.receiveShadow=true;tree.add(m);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(rb,.022,8,72),std(0xeef3ea,.8));
+  rim.rotation.x=Math.PI/2;rim.position.y=tierY(i)+.12;tree.add(rim);
+}
+const sh=new THREE.Shape();
+for(let i=0;i<10;i++){const r=i%2?.14:.34,a=Math.PI/2+i*Math.PI/5;i?sh.lineTo(Math.cos(a)*r,Math.sin(a)*r):sh.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+const star=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.1,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:2}),new THREE.MeshStandardMaterial({color:0xe3b341,roughness:.35,metalness:.6,emissive:0x8a5a00,emissiveIntensity:.55}));
+star.position.set(0,tierY(TIERS-1)+.78,-.05);tree.add(star);
+// luces
+const pts=[],bulbCols=[0xe63946,0x3a86ff,0xffbe0b,0xff8fab,0x2ec4b6,0xffffff];
+const rAt=y=>Math.max(.45,2.25-(y-.3)/.55*.25)*.97+.05;
+for(let k=0;k<=240;k++){const u=k/240,y=.55+u*4,a=u*Math.PI*10;pts.push(new THREE.Vector3(Math.cos(a)*rAt(y),y,Math.sin(a)*rAt(y)))}
+tree.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),400,.012,5),std(0x1a1a1a,.8)));
+const bulbG=new THREE.SphereGeometry(.055,10,8);
+pts.forEach((p,k)=>{if(k%5)return;const b=new THREE.Mesh(bulbG,new THREE.MeshBasicMaterial({color:bulbCols[(k/5)%6|0]}));b.position.copy(p);tree.add(b)});
+// bolas
+const ornCols=[0xb3202c,0x22314f,0xd2a13e,0xf3eee3],ornG=new THREE.SphereGeometry(.21,24,18);
+for(let n=0;n<24;n++){
+  const i=n%TIERS,a=Math.floor(n/TIERS)*2.0944+i*1.3,r=tierR(i)+.04;
+  const o=new THREE.Mesh(ornG,std(ornCols[(n*3+(n/TIERS|0))%4],.2,.4));
+  o.position.set(Math.cos(a)*r,tierY(i)+.15,Math.sin(a)*r);o.castShadow=true;tree.add(o);
+}
+// nieve
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,SN=260,sp=new Float32Array(SN*3);
+for(let i=0;i<SN;i++){sp[i*3]=(Math.random()-.5)*14;sp[i*3+1]=Math.random()*9;sp[i*3+2]=(Math.random()-.5)*14}
+const snow=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(sp,3)),new THREE.PointsMaterial({color:0xffffff,size:.07,transparent:true,opacity:.8}));
+if(!reduce)scene.add(snow);
+
+/* ================= REGALOS ================= */
+const texCache=new Map();
+const dark=h=>{const c=parseInt(h.slice(1),16);return (.3*(c>>16)+.59*((c>>8)&255)+.11*(c&255))<110};
+function patTex(p,hex){
+  const k=p+hex;if(texCache.has(k))return texCache.get(k);
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,128,128);
+  const fg=dark(hex)?'rgba(255,255,255,.85)':'rgba(255,255,255,.7)',sh=dark(hex)?'rgba(255,255,255,.3)':'rgba(0,0,0,.28)';
+  g.fillStyle=fg;g.strokeStyle=fg;
+  if(p==='lunares')for(let j=0;j<4;j++)for(let i=0;i<4;i++){g.beginPath();g.arc(16+i*32+(j%2)*16,16+j*32,5,0,7);g.fill()}
+  if(p==='rayas'){g.lineWidth=14;for(let x=-128;x<=128;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x+128,128);g.stroke()}}
+  if(p==='escoces'){g.fillStyle=sh;for(let i=0;i<2;i++){g.fillRect(i*64+8,0,20,128);g.fillRect(0,i*64+8,128,20)}}
+  if(p==='copos'){g.lineWidth=3;g.lineCap='round';
+    [[32,32],[96,96]].forEach(([x,y])=>{for(let a=0;a<3;a++){const d=a*Math.PI/3;g.beginPath();g.moveTo(x-Math.cos(d)*14,y-Math.sin(d)*14);g.lineTo(x+Math.cos(d)*14,y+Math.sin(d)*14);g.stroke()}});
+    [[96,32],[32,96]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,3,0,7);g.fill()})}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;texCache.set(k,t);return t;
+}
+function giftMat(o){
+  const map=o.pattern==='liso'?null:patTex(o.pattern,o.color),p={color:map?0xffffff:o.color,map};
+  if(o.material==='mate')return new THREE.MeshStandardMaterial({...p,roughness:.95});
+  if(o.material==='brillante')return new THREE.MeshPhysicalMaterial({...p,roughness:.25,clearcoat:1,clearcoatRoughness:.1});
+  if(o.material==='metal')return new THREE.MeshStandardMaterial({...p,roughness:.18,metalness:1});
+  return new THREE.MeshPhysicalMaterial({...p,roughness:.2,metalness:.3,iridescence:1,iridescenceIOR:1.6,clearcoat:1});
+}
+const DIMS={cubo:[1,1,1],alta:[.8,1.5,.8],plana:[1.5,.5,1.2],sombrerera:[1.4,.8,1.4]};
+function makeGift(o){
+  const g=new THREE.Group(),[w,h,d]=DIMS[o.shape];
+  const geo=o.shape==='sombrerera'?new THREE.CylinderGeometry(.7,.7,h,32):new THREE.BoxGeometry(w,h,d);
+  const box=new THREE.Mesh(geo,giftMat(o));box.position.y=h/2;box.castShadow=box.receiveShadow=true;g.add(box);
+  const rm=std(o.bow,.45,.15),t=.12;
+  [[t,h+.02,d+.02],[w+.02,h+.02,t]].forEach(s=>{const r=new THREE.Mesh(new THREE.BoxGeometry(...s),rm);r.position.y=h/2;g.add(r)});
+  const lg=new THREE.TorusGeometry(.17,.045,8,20);
+  [-1,1].forEach(s=>{const l=new THREE.Mesh(lg,rm);l.position.set(s*.16,h+.13,0);l.rotation.z=s*.5;g.add(l)});
+  const kn=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),rm);kn.position.y=h+.07;g.add(kn);
+  return g;
+}
+const GS=.62;
+const slot=i=>{
+  let a,r;
+  if(i<10){a=i/10*6.2832+.3;r=2.85}
+  else if(i<24){a=(i-10)/14*6.2832+.1;r=3.7}
+  else{a=i*2.39996;r=2.6+((i*37)%10)/10*1.2}
+  return new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r);
+};
+function place(g,i){g.scale.setScalar(GS);g.position.copy(slot(i));g.rotation.y=i*1.7;scene.add(g);return g}
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pick=(a,r)=>a[r()*a.length|0];
+
+/* ================= ESTADO ================= */
+const objs=new Map();             // id -> grupo 3D
+const TID=new URLSearchParams(location.search).get('a');
+let T=null,gifts=[],ownerTok=null,mineG=null,msgs=null;
+
+if(TID&&location.hash.startsWith('#duenio=')){
+  LSset('abeto:o:'+TID,location.hash.slice(8));
+  history.replaceState(null,'',location.pathname+location.search);
+}
+if(TID){ownerTok=LSget('abeto:o:'+TID);mineG=LSget('abeto:g:'+TID)}
+
+function sync(list,first){
+  const ids=new Set(list.map(g=>g.id));
+  objs.forEach((g,id)=>{if(!ids.has(id)){scene.remove(g);objs.delete(id)}});
+  list.forEach(o=>{
+    if(objs.has(o.id))return;
+    const g=place(makeGift(o),o.slot);g.userData.gid=o.id;objs.set(o.id,g);
+    if(!first){const to=g.position.clone();g.position.y=7;g.userData.tween={from:g.position.clone(),to,fs:GS,t0:performance.now()}}
+  });
+}
+async function load(first){
+  const j=await rpc('get_tree',{p_id:TID});
+  T={name:j.owner_name,openAt:new Date(j.open_at),created:new Date(j.created_at),off:Date.parse(j.now)-Date.now()};
+  gifts=j.gifts;
+  if(mineG&&!gifts.some(g=>g.id===mineG.id)){LSdel('abeto:g:'+TID);mineG=null}
+  sync(gifts,first);refresh();
+}
+const msLeft=()=>T.openAt-(Date.now()+T.off);
+function when(ms){
+  const d=Math.floor(ms/864e5);
+  if(d>=1)return `en ${d} ${d===1?'día':'días'}, el ${T.openAt.toLocaleString('es',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`;
+  const h=Math.floor(ms/36e5),m=Math.max(1,Math.ceil(ms%36e5/6e4));
+  return h?`en ${h} h ${m} min`:`en ${m} min`;
+}
+function refresh(){
+  if(!T)return;
+  const n=gifts.length,ms=msLeft(),open=ms<=0;
+  $('#title').textContent=`El árbol de ${T.name}`;
+  $('#created').textContent=ownerTok?'Este es tu árbol':'Creado el '+T.created.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'});
+  $('#count').textContent=n===0?'Aún no hay regalos bajo el árbol':`${n} ${n===1?'regalo':'regalos'} bajo el árbol`;
+  $('#opens').textContent=open?'Ya se pueden abrir.':'Se abren '+when(ms)+'.';
+  const give=$('#give');
+  if(ownerTok){$('#giveL').textContent='Abrir mis regalos';give.disabled=!open||!n}
+  else if(mineG){$('#giveL').textContent='Tu regalo ya está en el árbol';give.disabled=true}
+  else if(open){$('#giveL').textContent='Los regalos ya se abrieron';give.disabled=true}
+  else{$('#giveL').textContent='Dejar un regalo';give.disabled=false}
+  $('#priv').classList.toggle('hide',!ownerTok);
+  $('#del').classList.toggle('hide',!mineG||open);
+  if(ownerTok&&open&&n&&!refresh.hinted){refresh.hinted=1;toast('Ya es hora. Toca un regalo para leer su mensaje.')}
+  $('#shTitle').textContent=`Un regalo para ${T.name}`;
+  layout();
+}
+setInterval(refresh,30000);
+
+/* ================= FORMULARIO ================= */
+let d={shape:'cubo',material:'mate',pattern:'liso',color:COLORS[0][1],bow:BOWS[0][1]};
+let preview=null,step=1;
+const chips=(box,list,key,card)=>list.forEach(([v,l,sub])=>{
+  const b=el('button',{className:'chip'+(card?' card':'')});b.dataset.v=v;b.setAttribute('aria-pressed','false');
+  b.append(l);if(sub)b.append(el('i',{textContent:sub}));
+  b.onclick=()=>{d[key]=v;paint()};box.append(b);
+});
+chips($('#oShape'),SHAPES,'shape');chips($('#oMat'),MATS,'material',1);chips($('#oPat'),PATS,'pattern',1);
+[['#oColor',COLORS,'color'],['#oBow',BOWS,'bow']].forEach(([s,list,key])=>list.forEach(([n,hex])=>{
+  const b=el('button',{title:n});b.style.background=hex;b.setAttribute('aria-label',n);b.dataset.v=hex;b.setAttribute('aria-pressed','false');
+  b.onclick=()=>{d[key]=hex;paint()};$(s).append(b);
+}));
+const nm=(list,hex)=>list.find(x=>x[1]===hex)[0];
+function paint(){
+  [['#oShape','shape'],['#oMat','material'],['#oPat','pattern'],['#oColor','color'],['#oBow','bow']].forEach(([s,k])=>
+    document.querySelectorAll(s+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d[k])));
+  $('#nColor').textContent=nm(COLORS,d.color);$('#nBow').textContent=nm(BOWS,d.bow);
+  if(preview)scene.remove(preview);
+  preview=makeGift(d);preview.scale.setScalar(.8);preview.position.set(0,2.4,1.7);scene.add(preview);
+  const s=SHAPES.find(x=>x[0]===d.shape)[1],m=MATS.find(x=>x[0]===d.material)[1],p=PATS.find(x=>x[0]===d.pattern)[1];
+  $('#hint').textContent=`Solo ${T.name} lo leerá, en Nochebuena.`;
+  $('#shSub').textContent=step===1?'Elige la caja':`${s} ${m.toLowerCase()}, ${p.toLowerCase()}, ${nm(COLORS,d.color).toLowerCase()}, lazo ${nm(BOWS,d.bow).toLowerCase()}`;
+}
+function setStep(n){
+  step=n;
+  $('#step1').classList.toggle('hide',n!==1);$('#step2').classList.toggle('hide',n!==2);
+  $('#next').classList.toggle('hide',n!==1);$('#back').classList.toggle('hide',n!==2);$('#send').classList.toggle('hide',n!==2);
+  $('#shTitle').textContent=n===1?`Un regalo para ${T.name}`:'Tu mensaje';
+  paint();$('.sh-body').scrollTop=0;
+}
+function setOpen(v){document.body.classList.toggle('open',v);controls.autoRotate=!v;layout()}
+function closeSheet(){setOpen(false);if(preview){scene.remove(preview);preview=null}}
+$('#give').onclick=()=>{
+  if(ownerTok){showReader();return}
+  if(msLeft()<=0){toast('Los regalos ya se abrieron.');return}
+  $('#fName').value=LSget('abeto:author')||'';setOpen(true);setStep(1);
+};
+$('#close').onclick=closeSheet;
+$('#next').onclick=()=>setStep(2);$('#back').onclick=()=>setStep(1);
+$('#fMsg').oninput=e=>$('#cnt').textContent=e.target.value.length+'/400';
+['#fName','#fMsg'].forEach(s=>$(s).addEventListener('focus',e=>setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),350)));
+$('#send').onclick=async()=>{
+  const name=$('#fName').value.trim(),msg=$('#fMsg').value.trim();
+  if(!name){$('#fName').focus();return}
+  if(!msg){$('#fMsg').focus();return}
+  const b=$('#send');b.disabled=true;
+  try{
+    const r=await rpc('add_gift',{p_tree:TID,p_shape:d.shape,p_material:d.material,p_pattern:d.pattern,p_color:d.color,p_bow:d.bow,p_author:name,p_message:msg});
+    LSset('abeto:author',name);
+    mineG={id:r.id,token:r.author_token};LSset('abeto:g:'+TID,mineG);
+    gifts.push({id:r.id,...d,slot:r.slot});
+    const g=preview;preview=null;
+    g.userData.gid=r.id;g.rotation.y=r.slot*1.7;
+    g.userData.tween={from:g.position.clone(),to:slot(r.slot),fs:g.scale.x,t0:performance.now()};
+    objs.set(r.id,g);
+    closeSheet();$('#fMsg').value='';$('#cnt').textContent='0/400';refresh();
+    setTimeout(()=>toast(`Tu regalo ya está bajo el árbol de ${T.name}. Lo abrirá en Nochebuena.`),900);
+  }catch(e){toast(e.message)}
+  b.disabled=false;
+};
+$('#del').onclick=async()=>{
+  if(!confirm('¿Borrar tu regalo?'))return;
+  try{await rpc('delete_gift',{p_id:mineG.id,p_token:mineG.token})}catch(e){toast(e.message);return}
+  LSdel('abeto:g:'+TID);mineG=null;load(false).catch(()=>{});
+};
+
+/* ================= LECTOR (solo dueño, tras la apertura) ================= */
+async function showReader(id){
+  try{msgs=await rpc('get_messages',{p_tree:TID,p_token:ownerTok})}catch(e){toast(e.message);return}
+  if(!msgs.length){toast('Nadie dejó regalos.');return}
+  const box=$('#cards');box.replaceChildren();
+  msgs.forEach((m,i)=>{
+    const gf=gifts.find(x=>x.id===m.id),dot=el('span');
+    dot.style.cssText=`display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;background:${gf?gf.color:'#999'}`;
+    box.append(el('article',{className:'msg',id:'m'+m.id},
+      el('small',{textContent:`${i+1} de ${msgs.length}`}),el('h3',{textContent:'De '+m.author}),el('p',{textContent:m.message})));
+    box.lastChild.firstChild.prepend(dot);
+  });
+  $('#reader').classList.add('show');
+  const t=id&&document.getElementById('m'+id);if(t)t.scrollIntoView({inline:'center',block:'nearest'});
+}
+$('#rclose').onclick=()=>$('#reader').classList.remove('show');
+
+/* ================= CREAR ÁRBOL ================= */
+const base=location.origin+location.pathname;
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Enlace copiado')}catch(e){prompt('Copia el enlace:',t)}}
+$('#mkBtn').onclick=async()=>{
+  const n=$('#newName').value.trim();if(!n){$('#newName').focus();return}
+  const b=$('#mkBtn');b.disabled=true;
+  try{
+    const r=await rpc('create_tree',{p_owner_name:n,p_open_at:OPEN_AT});
+    LSset('abeto:o:'+r.id,r.owner_token);
+    const pub=`${base}?a=${r.id}`;
+    $('#lPub').value=pub;$('#lPriv').value=`${pub}#duenio=${r.owner_token}`;
+    $('#cPub').onclick=()=>copy(pub);$('#cPriv').onclick=()=>copy($('#lPriv').value);
+    $('#goTree').onclick=()=>{location.href=pub};
+    $('#lnew').classList.add('hide');$('#ldone').classList.remove('hide');layout();
+  }catch(e){toast(e.message)}
+  b.disabled=false;
+};
+$('#mk').onclick=()=>{location.href=base};
+$('#share').onclick=async()=>{
+  const u=`${base}?a=${TID}`;
+  if(navigator.share){try{await navigator.share({title:'armandev',text:`Deja un regalo en el árbol de ${T?T.name:''}`,url:u});return}catch(e){}}
+  copy(u);
+};
+$('#priv').onclick=()=>copy(`${base}?a=${TID}#duenio=${ownerTok}`);
+$('#help').onclick=()=>toast(TID?`Deja un regalo con un mensaje. Solo ${T?T.name:'el dueño'} podrá leerlo, en Nochebuena.`:'Crea un árbol y comparte el enlace. Los mensajes se abren en Nochebuena.');
+
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),4200)}
+
+/* ================= TOCAR UN REGALO ================= */
+let down=null;const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||!TID||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+  const r=renderer.domElement.getBoundingClientRect();
+  mp.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(mp,camera);
+  const hit=ray.intersectObjects([...objs.values()],true)[0];if(!hit)return;
+  let o=hit.object;while(o&&!o.userData.gid)o=o.parent;if(!o)return;
+  const id=o.userData.gid,open=msLeft()<=0;
+  if(ownerTok)open?showReader(id):toast('Se abre '+when(msLeft())+'.');
+  else if(mineG&&id===mineG.id)toast(open?'Tu regalo ya se abrió.':'Tu regalo se abre '+when(msLeft())+'.');
+});
+
+/* ================= ANIMACIÓN ================= */
+const bounce=x=>{const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
+const tag=$('#tag'),v3=new THREE.Vector3();let last=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const party=ownerTok&&T&&gifts.length&&msLeft()<=0;
+  objs.forEach(g=>{
+    const t=g.userData.tween;
+    if(!t){if(party)g.position.y=Math.abs(Math.sin(now/500+g.id))*.14;return}
+    const u=Math.min(1,(now-t.t0)/1400);
+    g.position.x=t.from.x+(t.to.x-t.from.x)*Math.min(1,u*1.15);
+    g.position.z=t.from.z+(t.to.z-t.from.z)*Math.min(1,u*1.15);
+    g.position.y=t.from.y+(t.to.y-t.from.y)*bounce(u);
+    g.scale.setScalar(t.fs+(GS-t.fs)*Math.min(1,u*1.5));
+    if(u>=1)delete g.userData.tween;
+  });
+  if(preview){preview.position.y=2.4+Math.sin(now/600)*.08;preview.rotation.y+=.008}
+  if(!reduce){for(let i=0;i<SN;i++){sp[i*3+1]-=dt*.5;sp[i*3]+=Math.sin(now/1500+i)*dt*.1;if(sp[i*3+1]<0)sp[i*3+1]=9}snow.geometry.attributes.position.needsUpdate=true}
+  controls.update();
+  const o=mineG&&objs.get(mineG.id);
+  if(o&&!document.body.classList.contains('open')){
+    v3.copy(o.position);v3.y+=1.2;v3.project(camera);
+    tag.style.display=v3.z<1?'block':'none';
+    tag.style.left=(v3.x+1)/2*stage.clientWidth+'px';tag.style.top=(1-v3.y)/2*stage.clientHeight+'px';
+  }else tag.style.display='none';
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+
+/* ================= ARRANQUE ================= */
+if(TID){
+  $('#info').classList.remove('hide');layout();
+  load(true).catch(e=>{
+    $('#title').textContent='No encontramos este árbol';
+    $('#count').textContent=e.message;$('#give').classList.add('hide');$('#share').classList.add('hide');layout();
+  });
+  setInterval(()=>{if(!document.body.classList.contains('open')&&T)load(false).catch(()=>{})},25000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T&&!document.body.classList.contains('open'))load(false).catch(()=>{})});
+}else{
+  for(let i=0;i<15;i++){const r=rng(i+11);
+    objs.set('d'+i,place(makeGift({shape:pick(SHAPES,r)[0],material:pick(MATS,r)[0],pattern:pick(PATS,r)[0],color:pick(COLORS,r)[1],bow:pick(BOWS,r)[1]}),i))}
+  $('#landing').classList.remove('hide');layout();
+}
+fit();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
